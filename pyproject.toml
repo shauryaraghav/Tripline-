@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "busharness"
+version = "0.3.0"
+description = "Deterministic bus/telemetry state-machine & invariant test harness"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+busharness = "busharness.cli:main"
+
+[tool.setuptools]
+packages = ["busharness", "busharness.dashboard", "busharness.native"]
+
+[tool.setuptools.package-data]
+"busharness.dashboard" = ["static/*.html"]
+"busharness.native" = ["*.c", "*.h"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

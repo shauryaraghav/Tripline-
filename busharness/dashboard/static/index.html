@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>busharness dashboard</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--fg:#14171c;--muted:#667085;--border:#e1e5ea;--ok:#16a05d;--bad:#d93b3b;--warn:#d98a1c;--accent:#3b6df0;--soft:#eef1f6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1015;--card:#161a21;--fg:#e6e9ee;--muted:#8a93a3;--border:#272d37;--ok:#34c47c;--bad:#ff6b6b;--warn:#f0a64a;--accent:#6c93ff;--soft:#1e232c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted);font-family:var(--mono)}
+.badge.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.spacer{flex:1}
+main{max-width:1280px;margin:0 auto;padding:20px 24px 60px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:minmax(320px,5fr) minmax(360px,6fr);gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font-size:24px;font-weight:650;margin:2px 0;overflow-wrap:anywhere}
+.kpi .v.ok{color:var(--ok)}.kpi .v.bad{color:var(--bad)}.kpi .v.warn{color:var(--warn)}
+.kpi .v.sm{font-size:15px;line-height:1.6;font-family:var(--mono)}
+.kpi .s{font-size:12px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:7px;padding:6px 9px}
+input[type=number]{width:105px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.bugs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
+.bugs label{flex-direction:row;align-items:center;gap:6px;color:var(--fg);font-size:13px}
+.progress{height:6px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:12px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.bar{display:grid;grid-template-columns:170px 1fr 70px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bar .bl{font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .bt{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .bt i{display:block;height:100%;border-radius:6px}
+.bar .bv{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.empty{color:var(--muted);padding:8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:4px 8px}
+td{padding:6px 8px;border-top:1px solid var(--border);vertical-align:top}
+tbody tr.clk{cursor:pointer}tbody tr.clk:hover,tbody tr.sel{background:var(--soft)}
+.mono{font-family:var(--mono);font-size:12px}
+.scroll{max-height:340px;overflow:auto}
+canvas#heat{display:block;max-width:100%;cursor:pointer;border-radius:4px}
+#heatinfo{color:var(--muted);font-size:12px;margin-top:8px;min-height:18px}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#fsm text,#vfsm text{font-family:system-ui,sans-serif}
+.ctl{display:flex;gap:6px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.ctl input[type=range]{flex:1;min-width:120px;padding:0}
+.log{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:7px}
+.log div{display:grid;grid-template-columns:34px 1fr 200px 104px;gap:8px;padding:4px 8px;font-family:var(--mono);font-size:12px;border-top:1px solid var(--border);cursor:pointer}
+.log div:first-child{border-top:0}
+.log div.cur{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.log div.future{opacity:.38}
+.log div.viol{background:color-mix(in srgb,var(--bad) 20%,transparent)}
+.rej{color:var(--warn)}.okc{color:var(--ok)}.badc{color:var(--bad)}
+.detail{font-size:13px;padding:8px 10px;border-radius:7px;background:var(--soft);margin-top:10px}
+.detail b{font-weight:600}
+.hist{display:flex;gap:3px;align-items:flex-end;height:90px}
+.hist i{flex:1;min-width:4px;max-width:26px;background:var(--bad);border-radius:3px 3px 0 0;cursor:pointer;position:relative;opacity:.85}
+.hist i.zero{background:var(--ok);height:3px!important}
+.hist i.sel{outline:2px solid var(--accent)}
+body.embed .live{display:none!important}
+.err{color:var(--bad);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>busharness</h1><span class="badge" id="mode">live</span><span class="badge" id="ver"></span>
+  <span class="spacer"></span>
+  <span class="live"><label style="flex-direction:row;align-items:center;gap:8px">Run <select id="runpick"></select></label></span>
+  <span id="runinfo" class="badge"></span>
+</header>
+<main>
+  <section class="card live" id="controls">
+    <h2>New run</h2>
+    <div class="row">
+      <label>Seeds<input id="c_seeds" type="number" value="1000" min="1" max="200000"></label>
+      <label>Start seed<input id="c_start" type="number" value="0" min="0"></label>
+      <label>Events / run<input id="c_events" type="number" value="200" min="5" max="5000"></label>
+      <label>Profile<select id="c_profile"></select></label>
+      <label>Fault rate (override)<input id="c_rate" type="number" step="0.05" min="0" max="1" placeholder="profile"></label>
+      <label>Max retries<input id="c_retries" type="number" value="3" min="1" max="10"></label>
+      <button class="primary" id="b_run">Run</button>
+      <button id="b_self" title="Check that the harness catches every known bug">Self-test</button>
+    </div>
+    <div class="bugs" id="bugs"></div>
+    <div class="progress" id="prog"><i></i></div>
+    <div id="runerr" class="err"></div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid" id="charts">
+    <section class="card"><h2>Violations by invariant</h2><div id="inv"></div></section>
+    <section class="card"><h2>Frame &amp; command outcomes (defences exercised)</h2><div id="outcomes"></div></section>
+    <section class="card"><h2>State occupancy (events spent in state)</h2><div id="occ"></div></section>
+  </div>
+
+  <section class="card">
+    <h2>State machine &mdash; transition coverage <span class="legend" style="text-transform:none;letter-spacing:0;margin-left:10px"><span><i style="background:var(--ok)"></i>exercised (count)</span><span><i style="background:var(--bad)"></i>never taken</span></span></h2>
+    <svg id="fsm" viewBox="0 0 720 400" width="100%" style="max-height:380px"></svg>
+  </section>
+
+  <section class="card">
+    <h2>Seeds <span class="legend" style="text-transform:none;letter-spacing:0;margin-left:10px"><span><i style="background:var(--ok)"></i>pass</span><span><i style="background:var(--bad)"></i>fail (click)</span></span></h2>
+    <canvas id="heat"></canvas><div id="heatinfo"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card"><h2>Failures <span id="trunc" class="mono"></span></h2><div class="scroll"><table><thead><tr><th>Seed</th><th>Invariant</th><th>Shrunk</th></tr></thead><tbody id="fails"></tbody></table></div><div id="nofail" class="empty"></div></section>
+    <section class="card"><h2>Trace viewer</h2><div id="viewer"><div class="empty">Select a failure (table or red seed cell) to step through its trace.</div></div></section>
+  </div>
+
+  <section class="card live"><h2>Run history <span class="mono" style="text-transform:none">(bar = failure rate, newest right; click to open)</span></h2><div class="hist" id="hist"></div><div id="histinfo" class="empty"></div></section>
+
+  <section class="card" id="selfcard" style="display:none"><h2>Harness self-test <span id="selfinfo" class="mono" style="text-transform:none"></span></h2><table><thead><tr><th>Injected bug</th><th>Caught</th><th>Detection rate</th><th>First seed</th><th>Smallest repro</th><th>Median repro</th><th>Invariants hit</th></tr></thead><tbody id="selfrows"></tbody></table></section>
+</main>
+
+<script>/*__EMBED__*/</script>
+<script>
+(()=>{
+const EMBED=window.__EMBED__||null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let META=null,S=null,TR=null,step=0,player=null,RUNS=[];
+
+async function api(p,o){const r=await fetch(p,o);let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||('HTTP '+r.status));return j}
+const n=x=>Number(x).toLocaleString();
+
+/* ---------- KPIs & bars ---------- */
+function kpi(l,v,s,c){return `<div class="kpi"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
+function renderKpis(){
+  const cov=S.transition_coverage,f=S.failed;
+  $('#kpis').innerHTML=
+   kpi('Runs',n(S.total),`${S.events_per_run} events each &middot; ${esc(S.profile)} (${S.fault_rate} fault rate)`)+
+   kpi('Pass rate',(100*S.passed/S.total).toFixed(1)+'%',`${n(S.passed)} passed`,f?'bad':'ok')+
+   kpi('Failures',n(f),f?`${Object.keys(S.violations_by_invariant).length} invariant(s) broken`:'no violations',f?'bad':'ok')+
+   kpi('Avg shrink',S.avg_shrink_ratio?S.avg_shrink_ratio+'&times;':'&ndash;',S.avg_shrink_ratio?'original &divide; minimal length':'nothing to shrink')+
+   kpi('Throughput',n(S.runs_per_s||0),`runs/s &middot; ${S.duration_s}s &middot; ${S.workers} worker(s)`)+
+   kpi('Edge coverage',`${cov.covered}/${cov.total}`,cov.missing.length?esc(cov.missing.join(', ')):'every legal transition taken',cov.missing.length?'warn':'ok')+
+   kpi('Bugs injected',S.bugs.length?esc(S.bugs.join(', ')):'none',esc(S.target||'built-in FSM')+' &middot; stream '+esc(S.stream_hash),'sm');
+  $('#runinfo').textContent=(S.id?S.id+' · ':'')+(S.generated_at||'');
+  $('#runinfo').className='badge '+(f?'bad':'ok');
+}
+function bars(el,obj,color){
+  const e=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]);
+  if(!e.length){el.innerHTML='<div class="empty">none</div>';return}
+  const max=e[0][1];
+  el.innerHTML=e.map(([k,v])=>`<div class="bar"><span class="bl" title="${esc(k)}">${esc(k)}</span><span class="bt"><i style="width:${Math.max(2,100*v/max)}%;background:${color(k)}"></i></span><span class="bv">${n(v)}</span></div>`).join('');
+}
+const outcomeColor=k=>k==='ok'?'var(--ok)':'var(--warn)';
+
+/* ---------- state machine diagram ---------- */
+const POS={DISCONNECTED:[95,205],HANDSHAKE:[255,70],IDLE:[425,205],ACTIVE:[610,70],FAULT_RECOVERY:[610,335]};
+function fsmSVG(el,counts,opt){
+  opt=opt||{};const rx=64,ry=24;
+  const visits=S.state_visits||{};const maxV=Math.max(1,...Object.values(visits));
+  let defs=`<defs>${['ok','bad','act','mut'].map(k=>`<marker id="ar_${el.id}_${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${k==='ok'?cssv('--ok'):k==='bad'?cssv('--bad'):k==='act'?cssv('--accent'):cssv('--muted')}"/></marker>`).join('')}</defs>`;
+  let edges='',labels='';
+  for(const e of META.edges){
+    const [a,b]=e.split('->');const [x1,y1]=POS[a],[x2,y2]=POS[b];
+    let dx=x2-x1,dy=y2-y1;const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+    const r=u=>1/Math.sqrt((u[0]/rx)**2+(u[1]/ry)**2);
+    const s=[x1+dx*r([dx,dy]),y1+dy*r([dx,dy])],t=[x2-dx*r([dx,dy])*1.03,y2-dy*r([dx,dy])*1.03];
+    const off=L>260?44:30;const c=[(x1+x2)/2-dy*off,(y1+y2)/2+dx*off];
+    const cnt=(counts&&counts[e])||0;const act=opt.edge===e;
+    const neutral=opt.counts===false&&!act;
+    const kind=act?'act':neutral?'mut':cnt>0?'ok':'bad';
+    const col={act:cssv('--accent'),mut:cssv('--muted'),ok:cssv('--ok'),bad:cssv('--bad')}[kind];
+    edges+=`<path d="M${s[0]} ${s[1]} Q${c[0]} ${c[1]} ${t[0]} ${t[1]}" fill="none" stroke="${col}" stroke-width="${act?3.5:kind==='ok'?1.8:1.2}" ${kind==='bad'?'stroke-dasharray="5 4"':''} opacity="${kind==='mut'?.45:kind==='bad'?.7:1}" marker-end="url(#ar_${el.id}_${kind})"/>`;
+    if(opt.counts!==false){const m=[.25*s[0]+.5*c[0]+.25*t[0],.25*s[1]+.5*c[1]+.25*t[1]];
+      labels+=`<text x="${m[0]}" y="${m[1]+4}" text-anchor="middle" font-size="11" fill="${col}" style="paint-order:stroke;stroke:${cssv('--card')};stroke-width:4px">${cnt>0?n(cnt):'0'}</text>`}
+  }
+  let nodes='';
+  for(const [k,[x,y]] of Object.entries(POS)){
+    const v=visits[k]||0,act=opt.node===k;
+    const fill=act?cssv('--accent'):opt.counts===false?cssv('--card'):`color-mix(in srgb,${cssv('--accent')} ${Math.round(8+30*v/maxV)}%,${cssv('--card')})`;
+    nodes+=`<g><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${act?cssv('--accent'):cssv('--border')}" stroke-width="${act?3:1.5}"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="600" fill="${act?'#fff':cssv('--fg')}">${k}</text></g>`;
+  }
+  el.innerHTML=defs+edges+nodes+labels;
+}
+
+/* ---------- seed heat map ---------- */
+function renderHeat(){
+  const c=$('#heat'),w=Math.max(200,c.parentElement.clientWidth-34),cell=9;
+  const cols=Math.max(1,Math.floor(w/cell)),rows=Math.ceil(S.total/cols);
+  c.width=cols*cell;c.height=rows*cell;c.style.width=c.width+'px';c.style.height=c.height+'px';
+  const ctx=c.getContext('2d'),bad=new Set(S.failed_seeds),ok=cssv('--ok'),bd=cssv('--bad');
+  for(let i=0;i<S.total;i++){ctx.fillStyle=bad.has(S.start_seed+i)?bd:ok;ctx.globalAlpha=bad.has(S.start_seed+i)?1:.55;ctx.fillRect((i%cols)*cell,Math.floor(i/cols)*cell,cell-1,cell-1)}
+  const at=ev=>{const r=c.getBoundingClientRect();const i=Math.floor((ev.clientY-r.top)/cell)*cols+Math.floor((ev.clientX-r.left)/cell);return i>=0&&i<S.total?S.start_seed+i:null};
+  c.onmousemove=ev=>{const s=at(ev);$('#heatinfo').textContent=s==null?'':`seed ${s}: ${bad.has(s)?'FAIL':'pass'}`};
+  c.onclick=ev=>{const s=at(ev);if(s!=null&&bad.has(s))openTrace(s,'min')};
+  $('#heatinfo').textContent=`${n(S.total)} seeds from ${S.start_seed} · ${n(S.failed)} failing`;
+}
+
+/* ---------- failures table ---------- */
+function renderFails(){
+  const f=S.failures;
+  $('#fails').innerHTML=f.map(x=>`<tr class="clk" data-seed="${x.seed}"><td class="mono">${x.seed}</td><td class="mono">${esc(x.invariant)}</td><td class="mono">${x.original_length}&rarr;${x.minimal_length}</td></tr>`).join('');
+  $('#nofail').textContent=f.length?'':'No failures in this run.';
+  $('#trunc').textContent=S.failures_truncated?`(first ${f.length} of ${n(S.failed)} shown)`:'';
+  document.querySelectorAll('#fails tr').forEach(tr=>tr.onclick=()=>openTrace(+tr.dataset.seed,'min'));
+}
+
+/* ---------- trace viewer ---------- */
+function fmtEv(e){
+  switch(e.kind){
+    case 'FRAME':return `FRAME ${e.ftype} seq=${e.seq} len=${(e.payload||'').length/2}`;
+    case 'TICK':return `TICK +${e.dt}ms`;
+    case 'COMMAND':return `CMD ${e.cmd}`;
+    default:return e.kind}
+}
+async function openTrace(seed,mode){
+  const f=S.failures.find(x=>x.seed===seed);
+  document.querySelectorAll('#fails tr').forEach(tr=>tr.classList.toggle('sel',+tr.dataset.seed===seed));
+  if(!f){$('#viewer').innerHTML='<div class="empty">No stored trace for this seed (failure cap reached).</div>';return}
+  try{
+    let t;
+    if(EMBED){t=EMBED.logs[seed];if(!t||mode==='full'){$('#viewer').innerHTML='<div class="empty">Full-stream view needs the live dashboard.</div>';return}}
+    else t=await api(`/api/runs/${S.id}/trace?seed=${seed}&mode=${mode}`);
+    TR={f,t,mode};step=t.log.length-1;renderViewer();
+  }catch(e){$('#viewer').innerHTML=`<div class="err">${esc(e.message)}</div>`}
+}
+function replayJSON(f){return {version:1,seed:f.seed,n_events:S.events_per_run,fault_rate:S.fault_rate,profile:S.profile,target:S.target||null,bugs:S.bugs,config:S.config,invariant:f.invariant,message:f.message,original_length:f.original_length,minimal_trace:f.minimal_trace}}
+function renderViewer(){
+  stopPlay();
+  const {f,t,mode}=TR,L=t.log,v=t.violation;
+  $('#viewer').innerHTML=`
+   <div class="row" style="align-items:center;gap:8px;margin-bottom:6px">
+     <span class="badge bad">${esc(f.invariant)}</span><span class="mono">seed ${f.seed}</span>
+     <span class="mono" style="color:var(--muted)">${mode==='min'?`minimal: ${L.length} events (from ${f.original_length})`:`full stream: ${L.length} events`}</span>
+     <span class="spacer"></span>
+     <button id="v_min" ${mode==='min'?'disabled':''}>Minimal</button><button id="v_full" ${mode==='full'||EMBED?'disabled':''}>Full stream</button>
+   </div>
+   <div class="mono" style="color:var(--bad);margin-bottom:6px">${esc(f.message)}</div>
+   <svg id="vfsm" viewBox="0 0 720 400" width="100%" style="max-height:230px"></svg>
+   <div class="ctl"><button id="v_first">&#9198;</button><button id="v_prev">&#9664;</button><button id="v_play">&#9654; Play</button><button id="v_next">&#9654;</button><button id="v_last">&#9197;</button>
+     <input type="range" id="v_range" min="0" max="${L.length-1}" value="${step}"><span class="mono" id="v_pos"></span></div>
+   <div class="log" id="v_log">${L.map((r,i)=>`<div data-i="${i}"><span>${r.i}</span><span>${esc(fmtEv(r.event))}${r.event.kind==='FRAME'?(r.crc_ok?'':' <span class="badc">[BAD CRC]</span>'):''}</span><span>${r.prev===r.state?esc(r.state):esc(r.prev)+'&rarr;'+esc(r.state)}</span><span class="${r.accepted?'okc':'rej'}">${r.accepted?'ok':esc(r.reason)}</span></div>`).join('')}</div>
+   <div class="detail" id="v_detail"></div>
+   <div class="row" style="margin-top:10px"><button id="v_dl">Download replay.json</button><button id="v_cp">Copy replay command</button><span class="mono" id="v_msg" style="color:var(--muted)"></span></div>`;
+  $('#v_min').onclick=()=>openTrace(f.seed,'min');$('#v_full').onclick=()=>openTrace(f.seed,'full');
+  $('#v_first').onclick=()=>go(0);$('#v_prev').onclick=()=>go(step-1);$('#v_next').onclick=()=>go(step+1);$('#v_last').onclick=()=>go(L.length-1);
+  $('#v_range').oninput=e=>go(+e.target.value);$('#v_play').onclick=togglePlay;
+  document.querySelectorAll('#v_log div').forEach(d=>d.onclick=()=>go(+d.dataset.i));
+  $('#v_dl').onclick=()=>{const b=new Blob([JSON.stringify(replayJSON(f),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`replay_seed${f.seed}.json`;a.click()};
+  $('#v_cp').onclick=async()=>{const cmd=`busharness replay replay_seed${f.seed}.json`;try{await navigator.clipboard.writeText(cmd);$('#v_msg').textContent='copied: '+cmd}catch(e){$('#v_msg').textContent=cmd}};
+  go(step);
+}
+function go(i){
+  const L=TR.t.log;step=Math.max(0,Math.min(L.length-1,i));const r=L[step],isV=TR.t.violation&&step===L.length-1;
+  document.querySelectorAll('#v_log div').forEach((d,k)=>{d.classList.toggle('cur',k===step);d.classList.toggle('future',k>step);d.classList.toggle('viol',isV&&k===step)});
+  const cur=document.querySelector('#v_log div.cur');if(cur)cur.scrollIntoView({block:'nearest'});
+  $('#v_range').value=step;$('#v_pos').textContent=`${step+1}/${L.length}`;
+  const edge=r.prev!==r.state?`${r.prev}->${r.state}`:null;
+  fsmSVG($('#vfsm'),null,{node:r.state,edge,counts:false});
+  $('#v_detail').innerHTML=`<b>${esc(fmtEv(r.event))}</b> &rarr; ${r.accepted?'<span class="okc">accepted</span>':'<span class="rej">rejected ('+esc(r.reason)+')</span>'} &middot; state <b>${esc(r.state)}</b> &middot; retries ${r.retries}${isV?`<br><span class="badc"><b>INVARIANT VIOLATED:</b> ${esc(TR.t.violation.invariant)} &mdash; ${esc(TR.t.violation.message)}</span>`:''}`;
+}
+function togglePlay(){if(player)return stopPlay();if(step>=TR.t.log.length-1)step=-1;$('#v_play').innerHTML='&#10074;&#10074; Pause';player=setInterval(()=>{if(step>=TR.t.log.length-1)return stopPlay();go(step+1)},550)}
+function stopPlay(){if(player){clearInterval(player);player=null}const b=$('#v_play');if(b)b.innerHTML='&#9654; Play'}
+
+/* ---------- selftest ---------- */
+function renderSelftest(r){
+  if(!r){$('#selfcard').style.display='none';return}
+  $('#selfcard').style.display='';
+  $('#selfinfo').textContent=`${r.ok?'PASSED':'FAILED'} · baseline ${r.baseline.ok?'clean':r.baseline.failed+' false positives'} · determinism ${r.deterministic?'OK':'BROKEN'} · ${r.seeds} seeds`;
+  $('#selfinfo').style.color=r.ok?'var(--ok)':'var(--bad)';
+  $('#selfrows').innerHTML=r.bugs.map(b=>`<tr><td><b class="mono">${esc(b.bug)}</b><div style="color:var(--muted);font-size:12px">${esc(b.description)}</div></td><td class="${b.detected?'okc':'badc'}">${b.detected?'yes':'NO'}</td><td>${(100*b.detection_rate).toFixed(1)}%</td><td class="mono">${b.first_seed??'–'}</td><td class="mono">${b.smallest_repro??'–'} events</td><td class="mono">${b.median_repro??'–'} events</td><td class="mono">${Object.entries(b.invariants).map(([k,v])=>esc(k)+' ×'+v).join('<br>')}</td></tr>`).join('');
+}
+
+/* ---------- show a run ---------- */
+function show(summary){
+  S=summary;TR=null;stopPlay();
+  $('#kpis').style.display='';$('#charts').style.display='';
+  renderKpis();
+  bars($('#inv'),S.violations_by_invariant,()=>'var(--bad)');
+  bars($('#outcomes'),S.outcomes,outcomeColor);
+  bars($('#occ'),S.state_visits,()=>'var(--accent)');
+  fsmSVG($('#fsm'),S.transition_counts);
+  renderHeat();renderFails();
+  $('#viewer').innerHTML='<div class="empty">Select a failure (table or red seed cell) to step through its trace.</div>';
+  if(S.failures.length)openTrace(S.failures[0].seed,'min');
+}
+function showEmpty(){
+  S=null;$('#kpis').style.display='none';$('#charts').style.display='none';
+  $('#kpis').innerHTML='';$('#fails').innerHTML='';$('#nofail').textContent='No runs yet. Configure one above and press Run.';
+}
+
+/* ---------- live-mode plumbing ---------- */
+async function loadRun(id){show(await api('/api/runs/'+id));$('#runpick').value=id;renderHist()}
+async function refreshRuns(selectId){
+  RUNS=await api('/api/runs');
+  $('#runpick').innerHTML=RUNS.map(r=>`<option value="${r.id}">${r.id} — ${r.failed}/${r.total} failed</option>`).join('');
+  renderHist();
+  if(selectId)await loadRun(selectId);
+}
+function renderHist(){
+  const h=$('#hist'),rs=[...RUNS].reverse().slice(-60);
+  if(!rs.length){h.innerHTML='';$('#histinfo').textContent='No history yet.';return}
+  $('#histinfo').textContent='';
+  h.innerHTML=rs.map(r=>{const p=r.total?r.failed/r.total:0;return `<i class="${p===0?'zero':''} ${S&&S.id===r.id?'sel':''}" style="height:${Math.max(4,p*100)}%" title="${r.id}: ${r.failed}/${r.total} failed · ${r.profile} · bugs: ${(r.bugs||[]).join(', ')||'none'}" data-id="${r.id}"></i>`}).join('');
+  h.querySelectorAll('i').forEach(i=>i.onclick=()=>loadRun(i.dataset.id));
+}
+async function poll(jid,done){
+  const bar=$('#prog'),fill=bar.firstElementChild;bar.style.display='block';
+  for(;;){
+    const j=await api('/api/jobs/'+jid);fill.style.width=(100*j.done/Math.max(1,j.total))+'%';
+    if(j.status==='done'){bar.style.display='none';return done(j)}
+    if(j.status==='error'){bar.style.display='none';throw new Error(j.error)}
+    await new Promise(r=>setTimeout(r,350));
+  }
+}
+function busy(b){$('#b_run').disabled=b;$('#b_self').disabled=b}
+async function startRun(){
+  $('#runerr').textContent='';busy(true);
+  try{
+    const body={seeds:+$('#c_seeds').value,start_seed:+$('#c_start').value,events:+$('#c_events').value,profile:$('#c_profile').value,
+      fault_rate:$('#c_rate').value===''?null:+$('#c_rate').value,max_retries:+$('#c_retries').value,
+      bugs:[...document.querySelectorAll('#bugs input:checked')].map(i=>i.value)};
+    const {job}=await api('/api/runs',{method:'POST',body:JSON.stringify(body)});
+    await poll(job,j=>refreshRuns(j.run_id));
+  }catch(e){$('#runerr').textContent=e.message}finally{busy(false)}
+}
+async function startSelf(){
+  $('#runerr').textContent='';busy(true);
+  try{const {job}=await api('/api/selftest',{method:'POST',body:'{}'});await poll(job,async()=>renderSelftest(await api('/api/selftest')))}
+  catch(e){$('#runerr').textContent=e.message}finally{busy(false)}
+}
+async function init(){
+  if(EMBED){
+    document.body.classList.add('embed');$('#mode').textContent='static report';
+    META=EMBED.meta;$('#ver').textContent='v'+META.version;show(EMBED.summary);return;
+  }
+  META=await api('/api/meta');$('#ver').textContent='v'+META.version;
+  $('#c_profile').innerHTML=Object.entries(META.profiles).map(([k,v])=>`<option value="${k}" ${k==='normal'?'selected':''}>${k} (${v})</option>`).join('');
+  $('#bugs').innerHTML='<span style="color:var(--muted);font-size:12px">Inject bug:</span>'+Object.entries(META.bugs).map(([k,d])=>`<label title="${esc(d)}"><input type="checkbox" value="${k}">${k}</label>`).join('');
+  $('#b_run').onclick=startRun;$('#b_self').onclick=startSelf;
+  $('#runpick').onchange=e=>loadRun(e.target.value);
+  await refreshRuns();
+  if(RUNS.length)await loadRun(RUNS[0].id);else showEmpty();
+  renderSelftest(await api('/api/selftest'));
+  window.addEventListener('resize',()=>{if(S)renderHeat()});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S){fsmSVG($('#fsm'),S.transition_counts);renderHeat();if(TR)go(step)}});
+}
+init().catch(e=>{document.querySelector('main').insertAdjacentHTML('afterbegin',`<div class="card err">${esc(e.message)}</div>`)});
+})();
+</script>
+</body>
+</html>

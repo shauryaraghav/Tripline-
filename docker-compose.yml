@@ -1,0 +1,15 @@
+services:
+  dashboard:                      # docker compose up  ->  http://localhost:8765
+    build: .
+    ports: ["8765:8765"]
+    volumes: ["./data:/data"]     # run history persists here
+  ci:                             # docker compose run --rm ci   (batch run, exit 1 on violation)
+    build: .
+    profiles: ["tools"]
+    command: ["run", "--scenario", "scenarios/ci.json", "--out", "/out"]
+    volumes: ["./out:/out"]
+  selftest:                       # docker compose run --rm selftest
+    build: .
+    profiles: ["tools"]
+    command: ["selftest", "--out", "/out"]
+    volumes: ["./out:/out"]

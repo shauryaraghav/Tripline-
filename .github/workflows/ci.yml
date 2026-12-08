@@ -1,0 +1,39 @@
+name: invariants
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { python: ["3.11", "3.12"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Harness self-test (must catch every injected bug)
+        run: busharness selftest --out artifacts
+      - name: Seeded invariant suite
+        run: busharness run --scenario scenarios/ci.json --out artifacts --db artifacts/history.sqlite
+      - name: C device unit tests (ASan + UBSan)
+        run: make ctest
+      - name: C device == Python reference (differential test)
+        run: busharness crosscheck --seeds 1000
+      - name: Self-test against the C device
+        run: busharness selftest --target busharness.native:NativeDevice --out artifacts/native-selftest
+      - name: Fuzz the C device (clean build must pass)
+        run: busharness fuzz --budget 3000 --target busharness.native:NativeDevice --out artifacts/fuzz
+      - name: Fuzzer must find a known injected bug
+        run: |
+          if busharness fuzz --budget 1000 --inject-bug accept_bad_crc --target busharness.native:NativeDevice --out artifacts/fuzz-bug; then
+            echo "fuzzer missed a known bug"; exit 1
+          fi
+      - name: Hostile profile
+        run: busharness run --scenario scenarios/hostile.json --out artifacts/hostile
+      - name: Publish JUnit
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with: { report_paths: "artifacts/junit.xml" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: busharness-${{ matrix.python }}, path: artifacts/ }   # includes dashboard.html

@@ -1,0 +1,6 @@
+__pycache__/
+*.egg-info/
+artifacts/
+.pytest_cache/
+*.so
+native-tests/test_device
